@@ -1,0 +1,45 @@
+SELECTED GOOD DATA - Four Best 3-Cycle Experiments
+==================================================
+
+This folder contains the data for four selected 3-cycle lifelong RL experiments
+that showed good performance and complete data collection.
+
+EXPERIMENTS INCLUDED:
+====================
+
+1. Seed 2001 - 3 cycles, 67,500 steps
+   - Plot: lifelong_rl_breakout_seed2001_3cycles_67500steps_TRAC.png
+   - Data: seed_2001_data/
+   - Configuration: 7500 level_steps, 50 episodes_per_env
+
+2. Seed 2941 - 3 cycles, 540,000 steps  
+   - Plot: lifelong_rl_breakout_seed2941_3cycles_540000steps_TRAC.png
+   - Data: seed_2941_data/
+   - Configuration: 30000 level_steps, 50 episodes_per_env
+
+3. Seed 4444 - 3 cycles, 270,000 steps
+   - Plot: lifelong_rl_breakout_seed4444_3cycles_270000steps_TRAC.png
+   - Data: seed_4444_data/
+   - Configuration: 2000 level_steps, 1000 episodes_per_env
+
+4. Seed 5555 - 3 cycles, 270,000 steps
+   - Plot: lifelong_rl_breakout_seed5555_3cycles_270000steps_TRAC.png
+   - Data: seed_5555_data/
+   - Configuration: 5000 level_steps, 1000 episodes_per_env
+
+DATA STRUCTURE:
+===============
+Each seed_*_data/ folder contains:
+- log.csv: Training metrics (rewards, episode lengths, etc.)
+- TensorBoard logs (if available)
+- Other experiment artifacts
+
+PLOTS:
+======
+Each PNG file shows:
+- Episode rewards over time
+- Environment switches (vertical lines)
+- Task transitions (Breakout → Asterix → SpaceInvaders)
+- Learning progress across 3 complete cycles
+
+Generated: $(date)

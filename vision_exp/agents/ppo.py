@@ -1,8 +1,13 @@
 from .base_agent import BaseAgent
 from common.env.procgen_wrappers import *
+from common.env.minatar_wrappers import wrap_minatar
 import torch
 import numpy as np
 from procgen import ProcgenEnv
+import gymnasium as gym
+import sys
+import os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 from trac import start_trac
 
 
@@ -70,8 +75,19 @@ class PPO(BaseAgent):
             yield env
     def environment_generator_atari(env_set):
         for env_name in env_set:
-            env = gym.make('ALE/' + env_name + '-ram-v5', render_mode='rgb_array', obs_type='rgb')
+            env = gym.make(env_name, render_mode='rgb_array')
+            # Apply MinAtar wrappers for standardization
+            env = wrap_minatar(env, env_name)
             yield env
+    
+    def environment_generator_atari_cycling(env_set, num_cycles=1):
+        """Generate environments with cycling support for lifelong learning"""
+        for cycle in range(num_cycles):
+            for env_name in env_set:
+                env = gym.make(env_name, render_mode='rgb_array')
+                # Apply MinAtar wrappers for standardization
+                env = wrap_minatar(env, env_name)
+                yield env
     def optimize(self):
         pi_loss_list, value_loss_list, entropy_loss_list = [], [], []
         batch_size = self.n_steps * self.n_envs // self.mini_batch_per_epoch
@@ -132,25 +148,28 @@ class PPO(BaseAgent):
         for self.env in env_generator:
             current_level +=1
             level_steps = 0
-            obs = self.env.reset()
+            obs, _ = self.env.reset()
             if expand:
-                obs = np.expand_dims(np.transpose(obs[0], (2, 0, 1)), axis=0)
+                # For MinAtar with wrappers, obs is already in (6, 10, 10) format
+                obs = np.expand_dims(obs, axis=0)
             while level_steps < total_steps_per_level:
                 if global_step == warmstart:
                     if optimizer == "TRAC":
                         self.optimizer = start_trac(log_file=optimizer_log_file_path,Base=torch.optim.Adam)(self.policy.parameters(), lr=self.learning_rate)
                     else:
                         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=self.learning_rate, eps=1e-5)
-                obs = self.env.reset()
+                obs, _ = self.env.reset()
                 if expand:
-                    obs = np.expand_dims(np.transpose(obs[0], (2, 0, 1)), axis=0)
+                    # For MinAtar with wrappers, obs is already in (6, 10, 10) format
+                    obs = np.expand_dims(obs, axis=0)
                 self.policy.eval()
                 for _ in range(steps_per_optimization):
                     act, log_prob_act, value, next_hidden_state = self.predict(obs, hidden_state, done)
                     if expand:
                         next_obs, rew, done, truncated, info = self.env.step(act[0])
                         self.storage.store(obs, hidden_state, act, np.array([rew]), np.array([done]), np.array([info]), log_prob_act, value)
-                        obs = np.expand_dims(np.transpose(next_obs, (2, 0, 1)), axis=0)
+                        # For MinAtar with wrappers, next_obs is already in (6, 10, 10) format
+                        obs = np.expand_dims(next_obs, axis=0)
                     else:
                         next_obs, rew, done, info = self.env.step(act)
                         self.storage.store(obs, hidden_state, act, rew, done, info, log_prob_act, value)
@@ -159,9 +178,10 @@ class PPO(BaseAgent):
                     level_steps += 1
                     global_step += 1
                     if done or truncated:
-                        obs = self.env.reset()
+                        obs, _ = self.env.reset()
                         if expand:
-                            obs = np.expand_dims(np.transpose(obs[0], (2, 0, 1)), axis=0)
+                            # For MinAtar with wrappers, obs is already in (6, 10, 10) format
+                            obs = np.expand_dims(obs, axis=0)
 
                 _, _, last_val, hidden_state = self.predict(obs, hidden_state, done)
                 self.storage.store_last(obs, hidden_state, last_val)
