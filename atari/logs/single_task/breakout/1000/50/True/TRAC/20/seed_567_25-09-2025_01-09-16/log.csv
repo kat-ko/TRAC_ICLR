@@ -1,0 +1,3 @@
+timesteps,wall_time,num_episodes,max_episode_rewards,mean_episode_rewards,min_episode_rewards,max_episode_len,mean_episode_len,min_episode_len
+50.0,2.4020540714263916,6.0,0.0,0.0,0.0,6.0,6.0,6.0
+100.0,2.88643741607666,10.0,1.0,0.10000000149011612,0.0,16.0,7.0,6.0
